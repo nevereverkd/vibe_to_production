@@ -87,7 +87,7 @@ workspace. Set environment variables from `.env.example` in your shell or
 secret manager. The package does not automatically load a .env file.
 
 The caller supplies explicit approval, a unique branch, an unused worktree
-path, allowed files, a test command and two integration callbacks. Example
+path, the audit plugin context, frozen scope settings and two integration callbacks. Example
 for a trusted target repository after reviewing the finding:
 
 ```typescript
@@ -95,9 +95,9 @@ const result = await fixFinding(reviewedFinding, {
   repo: targetRepo,
   worktree: uniqueWorktreePath,
   branch: uniqueFixBranch,
-  allowedFiles: [reviewedFinding.file],
+  context: pluginContext,
+  scopes: frozenConfig.scopes,
   approved: true,
-  testCommand: { executable: "npm", args: ["test"] },
   verifyCommit: (workspace, commit) => analyzeCommit(workspace, commit, {
     host: process.env.SONAR_HOST_URL!,
     token: process.env.SONAR_TOKEN!,
@@ -109,14 +109,15 @@ const result = await fixFinding(reviewedFinding, {
 });
 ```
 
-Import these functions from the package entry point. The example assumes a
-reviewed low severity finding with confidence at least 0.9. Triage additionally
-requires the finding ID and rule to be explicitly allowlisted. Scanner
-observations start below that threshold and need independent review.
+Use the shared audit finding for the reviewed target checkout. Install dependencies
+in both packages. The fixer loads the owning plugin from the audit-core registry
+and requests its plan. Its policy and the plan determine eligible rules, paths,
+confidence and change limits. The plugin context supplies the target's original
+build and test commands and a trusted runner that honors each command's cwd.
 
-The fixer checks changed paths, runs tests, commits locally and asks
-SonarScanner to analyze the exact commit. It publishes a branch and creates a
-PR only after the matching analysis passes. Worktrees are retained for review.
+The fixer commits the inspected diff in a worktree, runs the build and tests,
+checks the quality gate for that commit, and calls the owning plugin's verifier.
+Publication requires all checks to pass. Worktrees are retained for review.
 The caller must isolate the worker process and provide only necessary credentials.
 Git worktrees alone do not sandbox code execution.
 
