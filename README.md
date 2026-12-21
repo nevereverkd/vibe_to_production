@@ -138,3 +138,8 @@ Official references
 - https://docs.sonarsource.com/sonarqube-cloud/getting-started/github
 - https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/scanners/sonarscanner-cli
 # vibe_to_production
+
+
+## Unified nine-scope audit core
+
+The v2 package is available in [`audit-core/`](audit-core/README.md). Start with [`TEAM_HANDOFF.md`](TEAM_HANDOFF.md) for the integration roadmap, proposed ownership, and acceptance checks. The root package remains intact; the new package has its own lockfile, tests and agent-facing audit API.

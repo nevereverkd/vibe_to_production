@@ -2,7 +2,7 @@
 
 ## Current integration checkpoint (21 December 2026)
 
-The root package is Sachin's existing scanner, triage, guarded Tirion fixer, Sonar/GitHub adapters and Omega example. **Do not delete or replace it.** The independently verified nine-scope audit package is packaged as `nightshift-audit-core-v2.zip` (with Kush); its source upload is pending the desktop connection. Extract the archive into a new `audit-core/` directory at the repository root. Use its `audit()` entry point as the read-only audit stage, then adapt the root orchestration and fixer to consume the resulting contract. The two packages are deliberately isolated until the team reviews the integration.
+The root package is Sachin's existing scanner, triage, guarded Tirion fixer, Sonar/GitHub adapters and Omega example. **Do not delete or replace it.** The independently verified nine-scope audit package is now available in [audit-core/](audit-core/README.md). Use its `audit()` entry point as the read-only audit stage, then adapt the root orchestration and fixer to consume the resulting contract. The two packages are deliberately isolated until the team reviews the integration.
 
 ### Run audit core
 ```powershell
@@ -13,7 +13,7 @@ npm test
 npm run audit -- C:\path\to\owned-repo --list-tasks
 npm run audit -- C:\path\to\owned-repo
 ```
-Scan-only is the default. Do not execute repository scripts unless they are explicitly approved and confined. For real unattended jobs, use a clean isolated runner, not the trusted-local convenience runner. See the README inside the audit-core archive. These commands become available once it is extracted into the repository.
+Scan-only is the default. Do not execute repository scripts unless they are explicitly approved and confined. For real unattended jobs, use a clean isolated runner, not the trusted-local convenience runner. See [audit-core README](audit-core/README.md).
 
 ## Next work — proposed ownership (confirm together)
 
