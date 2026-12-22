@@ -1,0 +1,73 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Night Shift rehearsal host with Session Manager access and persistent encrypted root storage.
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+  SubnetId:
+    Type: AWS::EC2::Subnet::Id
+    Description: Public subnet in this VPC with a route to an internet gateway
+  ImageId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
+Resources:
+  RunnerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+  Profile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      Roles: [!Ref RunnerRole]
+  SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Night Shift outbound connectivity for SSM, git, npm and model API
+      VpcId: !Ref VpcId
+  Runner:
+    Type: AWS::EC2::Instance
+    Properties:
+      InstanceType: t3.medium
+      ImageId: !Ref ImageId
+      IamInstanceProfile: !Ref Profile
+      MetadataOptions: {HttpTokens: required, HttpEndpoint: enabled}
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          AssociatePublicIpAddress: true
+          SubnetId: !Ref SubnetId
+          GroupSet: [!Ref SecurityGroup]
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: {VolumeType: gp3, VolumeSize: 24, Encrypted: true, DeleteOnTermination: true}
+      Tags:
+        - {Key: Name, Value: night-shift-runner}
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y curl ca-certificates git jq xz-utils gnupg
+          cd "$(mktemp -d)"
+          version=v24.11.1
+          file=node-$version-linux-x64.tar.xz
+          url=https://nodejs.org/dist/$version
+          curl -fsSLO "$url/$file"
+          curl -fsSLO "$url/SHASUMS256.txt"
+          awk -v f="$file" '$2==f' SHASUMS256.txt > selected.sha256
+          test -s selected.sha256
+          sha256sum -c selected.sha256
+          tar -xJf "$file" -C /opt
+          for tool in node npm npx; do ln -sf "/opt/node-$version-linux-x64/bin/$tool" "/usr/local/bin/$tool"; done
+          install -d -o ubuntu -g ubuntu /srv/night-shift
+          sudo -iu ubuntu bash -lc 'set -euo pipefail; curl -fsSL https://raw.githubusercontent.com/tirioncode/tirion/main/install.sh -o /tmp/nightshift-tirion-install.sh; sh /tmp/nightshift-tirion-install.sh; git clone https://github.com/nevereverkd/vibe_to_production.git /srv/night-shift/repo; cd /srv/night-shift/repo; git checkout --detach 795f109 || { git fetch origin sachin/shared-fix-plan; git checkout --detach 795f109; }; npm ci --ignore-scripts; npm run build; cd audit-core; npm ci --ignore-scripts; npm run check'
+          touch /srv/night-shift/bootstrap-complete
+Outputs:
+  InstanceId:
+    Value: !Ref Runner
