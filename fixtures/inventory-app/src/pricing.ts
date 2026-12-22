@@ -2,7 +2,7 @@ export interface Item { sku: string; price: number; quantity: number }
 
 // Planted bug: quantity is ignored.
 export function subtotal(items: Item[]): number {
-  return items.reduce((sum, item) => sum + item.price, 0);
+  return items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 }
 
 // Planted performance suggestion: repeated lookup across two arrays.
