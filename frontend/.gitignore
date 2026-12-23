@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env*
+public/local/
+playwright-report/
+test-results/
+screenshots/
