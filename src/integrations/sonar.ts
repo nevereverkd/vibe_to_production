@@ -57,6 +57,7 @@ export async function analyzeCommit(workspace: string, commit: string, config: S
       "-Dsonar.sources=" + (config.sources ?? "src"),
       "-Dsonar.branch.name=" + branch,
       "-Dsonar.scm.revision=" + commit,
+      "-Dsonar.working.directory=" + path.join(dir, "scannerwork"),
       "-Dsonar.scanner.metadataFilePath=" + metadata
     ], { cwd: workspace, env: { ...process.env, SONAR_TOKEN: config.token }, timeout: 300000, maxBuffer: 10 * 1024 * 1024 });
     const report = await readFile(metadata, "utf8");

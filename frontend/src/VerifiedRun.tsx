@@ -6,8 +6,9 @@ const endpoint = '/api/nightshift/jobs';
 type Config = { enabled: boolean; repository: string; branch: string; plugins: string[] };
 type Report = {
   scans: { scope: string; findings: { id: string; title: string }[]; errors: string[] }[];
-  fixes: { findingId: string; status: string; reason?: string; prUrl?: string;
-    gate?: { passed: boolean; analysisId: string } }[];
+  fixes: { findingId: string; status: string; reason?: string; prUrl?: string; commit?: string;
+    checks?: { name: string; status: string }[];
+    gate?: { passed: boolean; analysisId: string; status?: string } }[];
 };
 type Job = { id: string; status: string; report?: Report };
 
@@ -90,8 +91,15 @@ export default function VerifiedRun() {
         </div>)}
         {job.report.fixes.map(fix => <div key={fix.findingId}>
           <p>{fix.findingId} · {fix.status.replaceAll('_', ' ')}</p>
+          {fix.commit && <p>Candidate commit <code>{fix.commit.slice(0, 12)}</code></p>}
           {fix.reason && <p>{fix.reason}</p>}
-          {fix.gate && <p>SonarQube {fix.gate.passed ? 'passed' : 'failed'} · {fix.gate.analysisId}</p>}
+          {fix.checks?.length ? <ul aria-label="Verification checks">
+            {fix.checks.map(check => <li key={check.name}>
+              {check.name === 'sonarqube' ? 'SonarQube' : check.name} · {check.status}
+            </li>)}
+          </ul> : null}
+          {fix.gate && <p>SonarQube {fix.gate.passed ? 'passed' :
+            fix.gate.status === 'NONE' || fix.gate.status === 'UNKNOWN' ? 'returned no verdict' : 'failed'} · {fix.gate.analysisId}</p>}
           {fix.prUrl?.startsWith('https://github.com/') && <a href={fix.prUrl} target="_blank" rel="noreferrer">View pull request</a>}
         </div>)}
         <button className="secondary" onClick={() => saveJson(`${job.id}.json`, job.report)}>Download JSON report</button>

@@ -54,6 +54,12 @@ for (const pass of [true,false]) test("shared docs plan with gate pass="+pass, {
     });
     assert.equal(result.status,pass?"pr_opened":"failed",result.reason);
     assert.equal(published,pass);
+    assert.match(result.commit, /^[a-f0-9]{40}$/);
+    assert.deepEqual(result.checks, [
+      {name:"build",status:"passed"}, {name:"tests",status:"passed"},
+      {name:"sonarqube",status:pass?"passed":"failed"},
+      ...(pass?[{name:"plugin",status:"passed"}]:[])
+    ]);
     if (!pass) assert.match(result.reason,/quality gate/);
   } finally {
     process.env.PATH = originalPath;
@@ -73,4 +79,26 @@ test("policy denies forbidden paths, widened limits, review rules and disabled p
   const plan={findingId:"a",risk:"safe",allowedFiles:["lib.js"],instruction:"Optimize lookup."};
   for(const override of [{allowedFiles:["lib.test.js"]},{allowedFiles:["../lib.js"]},{allowedFiles:["a","b"]},{maxChangedLines:81},{risk:"review"},{mustNotChange:["lib.*"]}])
     assert.equal(permitsPlan(f,plugin,{...plan,...override}),false);
+});
+
+test("docs plan supplies the exact env names and the verifier rejects values", async () => {
+  const repo = await mkdtemp(path.join(tmpdir(), "nightshift-env-plan-"));
+  try {
+    await writeFile(path.join(repo, "app.js"), "process.env.API_PORT; process.env.HOST_URL;");
+    await writeFile(path.join(repo, ".env.example"), "HOST_URL=https://example.test\n");
+    const { plugins } = await import("../audit-core/src/audit/registry.ts");
+    const docs = plugins.find(plugin => plugin.manifest.id === "docs");
+    const context = { repo, signal: new AbortController().signal };
+    const finding = (await docs.detect(context)).find(item => item.file === ".env.example");
+    const plan = await docs.plan(finding, context);
+    assert.deepEqual(plan.allowedFiles, [".env.example"]);
+    assert.match(plan.instruction, /API_PORT, HOST_URL/);
+    assert.match(plan.instruction, /Replace all values/);
+    await writeFile(path.join(repo, ".env.example"), "HOST_URL=https://example.test\nAPI_PORT=\n");
+    assert.equal((await docs.verify(finding, context, repo)).passed, false);
+    await writeFile(path.join(repo, ".env.example"), "HOST_URL=\nAPI_PORT=\n");
+    assert.equal((await docs.verify(finding, context, repo)).passed, true);
+  } finally {
+    await rm(repo, { recursive: true, force: true });
+  }
 });

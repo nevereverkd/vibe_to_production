@@ -115,7 +115,8 @@ async function execute() {
         if (priorIntent.branch !== branch || priorIntent.base !== base || priorIntent.findingId !== finding.id)
           throw new Error("Publication intent mismatch.");
         const prUrl = await reconcilePublication(priorIntent, remote(worktree));
-        report.fixes[index] = { findingId: finding.id, status: "pr_opened", prUrl, gate: priorIntent.gate };
+        report.fixes[index] = { findingId: finding.id, status: "pr_opened", prUrl, gate: priorIntent.gate,
+          commit: priorIntent.commit, checks: priorIntent.checks };
         await save();
         continue;
       }
@@ -144,8 +145,8 @@ async function execute() {
           gate = await analyzeCommit(workspace, commit, { host, token, organization, projectKey });
           return gate;
         },
-        async publish(workspace, candidate, commit) {
-          const intent = { branch: candidate, base, commit, gate, testsPassed: true,
+        async publish(workspace, candidate, commit, checks) {
+          const intent = { branch: candidate, base, commit, gate, checks, testsPassed: true,
             findingId: finding.id, title: "Night Shift: fix " + finding.rule };
           await saveState(intentPath, intent);
           return reconcilePublication(intent, remote(workspace));

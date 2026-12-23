@@ -12,9 +12,15 @@ export interface Finding {
   evidence: string;
   recommendation: string;
 }
+export interface VerificationCheck {
+  name: "build" | "tests" | "sonarqube" | "plugin";
+  status: "passed" | "failed" | "error";
+}
 export interface FixResult {
   findingId: string;
   status: "pr_opened" | "failed" | "human_review";
+  commit?: string;
+  checks?: VerificationCheck[];
   prUrl?: string;
   reason?: string;
 }
