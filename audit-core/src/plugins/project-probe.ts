@@ -137,7 +137,7 @@ export async function probeProject(repo: string, signal?: AbortSignal): Promise<
       info.installCommand = command("python", ["-m", "pip", "install", "-r", "requirements.txt"], root, 600_000);
     }
     if (files.pythonTests &&
-        (/^\s*pytest(?=\s|[<>=!~;#\[]|$)/im.test(requirements ?? "") || await localFile(root, "pytest.ini"))) {
+        ((requirements ?? "").split("\n").some(line => /^pytest(?=[\s<>=!~;#\[]|$)/i.test(line.trimStart())) || await localFile(root, "pytest.ini"))) {
       info.testCommand = command("python", ["-m", "pytest"], root, 300_000);
     }
     return info;

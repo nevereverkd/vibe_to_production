@@ -228,7 +228,7 @@ export const secretsPlugin: Plugin = {
       findings.set(id, {
         id, scope: "secrets", rule, title: "Secret scan coverage was incomplete",
         severity: "low", confidence: 1,
-        evidence: [...limitations].sort().join(" "),
+        evidence: [...limitations].sort((left, right) => left.localeCompare(right)).join(" "),
         recommendation: "Review the scan limits and use a full checkout for complete history review.",
         fixable: false, source: "tool"
       });

@@ -19,7 +19,7 @@ export async function sources(root:string,dir=""):Promise<string[]> {
     if(ent.isDirectory())files.push(...await sources(root,f));
     if(ent.isFile() && /\.[cm]?[jt]sx?$/.test(f) && (await stat(path.join(root,f))).size<1000000) files.push(f);
   }
-  return files.sort();
+  return files.sort((left, right) => left.localeCompare(right));
 }
 export function finding(scope:ScopeId,rule:string,file:string,anchor:string,title:string,fixable:boolean):Finding {
   return {id:findingId(scope,rule,file,anchor),scope,rule,file,title,evidence:title,recommendation:"Review "+title.toLowerCase(),severity:"low",confidence:1,fixable,source:"static"};

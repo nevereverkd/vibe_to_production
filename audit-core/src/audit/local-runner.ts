@@ -48,7 +48,8 @@ export class TrustedLocalRunner{
  const needs=Object.keys({...manifest.dependencies,...manifest.devDependencies}).length;if(needs)return result("blocked","No installed dependency tree; clean isolated install required.");}
  exe=process.execPath;args=[cli,"--ignore-scripts","run",task.script];
  }else{exe="python";args=["-m","pytest","-q","-p","no:cacheprovider"];}
- const r=await execute(exe,args,cwd,{...env,TEMP:holder,TMP:holder},180000,signal);
+ const taskPath = [path.dirname(process.execPath), env.PATH].filter(Boolean).join(path.delimiter);
+ const r=await execute(exe,args,cwd,{...env,PATH:taskPath,TEMP:holder,TMP:holder},180000,signal);
  if(r.code===127||r.code===125||r.timedOut)return result("blocked","Task could not complete in the runner.",{exitCode:r.code});
  if(r.code!==0 && /double-loading config|ENOENT|not recognized as an internal|cannot find module|module not found|no module named|could not find (?:a )?script|missing script/i.test(r.stderr)) return result("blocked","Runner prerequisites or configuration unavailable; not a confirmed project defect.",{exitCode:r.code});
  const extra:Partial<ExecutionEvidence>={exitCode:r.code};
