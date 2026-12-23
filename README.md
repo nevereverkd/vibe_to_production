@@ -144,3 +144,22 @@ Official references
 ## Unified nine-scope audit core
 
 The v2 package is available in [`audit-core/`](audit-core/README.md). Start with [`TEAM_HANDOFF.md`](TEAM_HANDOFF.md) for the integration roadmap, proposed ownership, and acceptance checks. The root package remains intact; the new package has its own lockfile, tests and agent-facing audit API.
+
+## Submission branch and verification
+
+- [Mumbai workflow setup](deploy/aws/README.md) covers plugin selection, secure
+  token prompts, JSON reports, and restarting an interrupted Omega run.
+- [NightShift Studio](frontend/README.md) supports demo, audit replay, and
+  reading an audit file through its local server. Submitting AWS jobs from
+  Studio requires a job API.
+- [Inventory PR](https://github.com/nevereverkd/vibe_to_production/pull/2)
+  records the Mumbai test and SonarQube result for the inventory candidate.
+  The submission still needs the SonarQube result for its final main commit.
+- The Omega regression kills and restarts a worker after a mock PR is created.
+  This exercises publication recovery without creating a real PR. The
+  six-hour unattended run and live automated PR evidence are pending.
+- Tirion produced the inventory patches. Codex contributed to implementation,
+  testing, and the AWS/Omega integration.
+
+The repository's original code is MIT licensed. See [LICENSE](LICENSE).
+Vendored components retain their own notices.
