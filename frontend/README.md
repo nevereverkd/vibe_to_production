@@ -65,3 +65,29 @@ cargo build --locked --manifest-path src-tauri/Cargo.toml
 ```
 
 The desktop shell opens a two-column workspace, with the morning grid on the left and the 3D stage on the right. It uses Demo and Replay. The browser harness also accepts a loopback runtime artifact. A desktop build outside the checkout can use `NIGHTSHIFT_ARIA_FILE` or the in-app avatar picker. Windows installer bundling and signing are deferred.
+
+## Start a verified AWS job
+
+On the Mumbai runner, build the repository root and install the frontend and
+audit-core dependencies. The worker requires `flock`, Tirion, GitHub CLI,
+and SonarScanner. Keep Vite bound to loopback and reach it through an
+authenticated Session Manager port-forward to port 5173 (or 4173 for preview).
+
+Before starting Vite on the runner, configure these server environment
+variables through your secret store or an interactive shell:
+
+- `NIGHTSHIFT_ENABLE_JOBS=1`
+- `GH_TOKEN` and `SONAR_TOKEN`
+- `SONAR_HOST_URL=https://sonarcloud.io`
+- `SONAR_ORGANIZATION` and `SONAR_PROJECT_KEY`
+- Optional `NIGHTSHIFT_JOB_BRANCH`, defaulting to `sachin/shared-fix-plan`
+
+The server allows the team's repository and the configured branch. Open
+Studio in Live mode, go to Session setup, select one or more repair plugins,
+and start a verified run. The panel polls the saved job status, renders findings
+and any PR links, and offers the workflow JSON download. Keep the server
+running during the job. If a job is interrupted, retain the run ID and resume
+the docs job using the [runner launcher](../deploy/aws/README.md).
+
+Live jobs are off by default. Demo and audit replay remain available without
+credentials. The browser never receives service tokens.

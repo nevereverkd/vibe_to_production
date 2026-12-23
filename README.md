@@ -150,8 +150,8 @@ The v2 package is available in [`audit-core/`](audit-core/README.md). Start with
 - [Mumbai workflow setup](deploy/aws/README.md) covers plugin selection, secure
   token prompts, JSON reports, and restarting an interrupted Omega run.
 - [NightShift Studio](frontend/README.md) supports demo, audit replay, and
-  reading an audit file through its local server. Submitting AWS jobs from
-  Studio requires a job API.
+  reading an audit file through its local server. Its loopback job API starts
+  the verified Omega workflow for the configured team checkout.
 - [Inventory PR](https://github.com/nevereverkd/vibe_to_production/pull/2)
   records the Mumbai test and SonarQube result for the inventory candidate.
   The submission still needs the SonarQube result for its final main commit.
