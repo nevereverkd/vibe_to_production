@@ -32,7 +32,7 @@ export async function sourceFiles(root:string, signal:AbortSignal):Promise<strin
  const result:string[]=[]; const base=await realpath(root);
  async function walk(dir:string) { for(const e of await readdir(path.join(base,dir),{withFileTypes:true})) {signal.throwIfAborted();if(e.name.startsWith(".")||ignored.has(e.name)||e.isSymbolicLink())continue;
  const rel=path.posix.join(dir,e.name); if(e.isDirectory())await walk(rel);else if(e.isFile()&&/\.(?:[cm]?[jt]sx?|py)$/.test(rel)&&(await stat(path.join(base,rel))).size<=1_000_000)result.push(rel); }}
- await walk(""); return result.sort();
+ await walk(""); return result.sort((left, right) => left.localeCompare(right));
 }
 export function jsFindings(file:string,contents:string):Finding[]{
  const source=ts.createSourceFile(file,contents,ts.ScriptTarget.Latest,true);
