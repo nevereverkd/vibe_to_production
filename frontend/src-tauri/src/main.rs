@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::{env, fs, path::PathBuf};
+use std::{env, fs, path::{Path, PathBuf}};
 use tauri::Manager;
 use tauri::http::{Method, Response, StatusCode};
 
@@ -10,8 +10,13 @@ fn configured_path(key: &str) -> Option<PathBuf> {
     env::var_os(key).filter(|path| !path.is_empty()).map(PathBuf::from)
 }
 
+fn private_asset(filename: &str) -> Option<PathBuf> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../private-assets").join(filename);
+    path.is_file().then_some(path)
+}
+
 fn original_avatar_path() -> Option<PathBuf> {
-    configured_path("NIGHTSHIFT_ARIA_FILE").or_else(|| {
+    configured_path("NIGHTSHIFT_ARIA_FILE").or_else(|| private_asset("AvatarSample_I.vrm")).or_else(|| {
         let executable = env::current_exe().ok()?;
         Some(executable.ancestors().nth(6)?.join(SIBLING_AVATAR))
     })
@@ -36,6 +41,9 @@ fn original_emote_path(route: &str) -> Option<PathBuf> {
         "/emote/victory" => "Victory.fbx",
         _ => return None,
     };
+    if configured_path("NIGHTSHIFT_ARIA_EMOTES_DIR").is_none() {
+        if let Some(path) = private_asset(filename) { return Some(path); }
+    }
     let directory = configured_path("NIGHTSHIFT_ARIA_EMOTES_DIR").or_else(|| {
         let executable = env::current_exe().ok()?;
         Some(executable.ancestors().nth(6)?.join("aria-upstream/frontend/public"))
@@ -52,10 +60,10 @@ fn main() {
                 "tauri://localhost"
             };
             let asset = match request.uri().path() {
-                "/avatar/aria-2" => Some((configured_path("NIGHTSHIFT_ARIA_2_FILE").or_else(|| {
+                "/avatar/aria-2" => Some((configured_path("NIGHTSHIFT_ARIA_2_FILE").or_else(|| private_asset("aria2.vrm")).or_else(|| {
                     context.app_handle().path().download_dir().ok().map(|dir| dir.join("aria2.vrm"))
                 }), Some(14_905_564), "model/gltf-binary")),
-                "/avatar/sample-b" => Some((configured_path("NIGHTSHIFT_ARIA_SAMPLE_B_FILE").or_else(|| {
+                "/avatar/sample-b" => Some((configured_path("NIGHTSHIFT_ARIA_SAMPLE_B_FILE").or_else(|| private_asset("AvatarSample_b.vrm")).or_else(|| {
                     context.app_handle().path().download_dir().ok().map(|dir| dir.join("AvatarSample_b.vrm"))
                 }), Some(17_309_876), "model/gltf-binary")),
                 "/avatar" => Some((original_avatar_path(), Some(13_591_812), "model/gltf-binary")),

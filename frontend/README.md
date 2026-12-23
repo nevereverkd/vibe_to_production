@@ -11,7 +11,7 @@ Open http://127.0.0.1:5173. **Demo** is the initial source. Start the morning br
 
 ## Choose a local avatar
 
-Studio defaults to `aria2.vrm` from your Downloads folder. Use **Avatar model** on the stage to switch to **AvatarSample B**, **Pink-haired ARIA**, or choose one of those VRM files manually. NightShift remembers the selection for this browser or desktop installation. Set `NIGHTSHIFT_ARIA_2_FILE` or `NIGHTSHIFT_ARIA_SAMPLE_B_FILE` before startup to use another location for either Downloads model.
+Extract the private asset archive so its files sit directly under `frontend/private-assets/`. Studio looks there first at startup and loads `aria2.vrm` by default. This directory is Git-ignored and stays outside the production bundle. Without the private directory, Studio also checks Downloads for the local models. Use **Avatar model** on the stage to switch to **AvatarSample B**, **Pink-haired ARIA**, or choose one of those VRM files manually. NightShift remembers the selection for this browser or desktop installation. Set `NIGHTSHIFT_ARIA_2_FILE` or `NIGHTSHIFT_ARIA_SAMPLE_B_FILE` before startup to use another location for either Downloads model.
 
 Pink-haired ARIA resolves from a sibling checkout named `aria-upstream`. For another location, set `NIGHTSHIFT_ARIA_FILE` before starting Vite or the desktop executable. If the preferred model is unavailable at startup, NightShift tries the other local model before offering the picker.
 
@@ -24,7 +24,7 @@ Adjust the path to match the location of your ARIA checkout. The model is matche
 
 ## ARIA emotes
 
-Use **Emotes** on the Studio stage to play the original AriaOSAgent clips. NightShift reads these six FBX files from the sibling `aria-upstream/frontend/public` directory. Set `NIGHTSHIFT_ARIA_EMOTES_DIR` before launching the browser server or desktop app if your local checkout lives elsewhere. The clips stay outside the build.
+Use **Emotes** on the Studio stage to play the original AriaOSAgent clips. NightShift reads these six FBX files from `frontend/private-assets/` first, then the sibling `aria-upstream/frontend/public` directory. Set `NIGHTSHIFT_ARIA_EMOTES_DIR` before launching the browser server or desktop app if your local checkout lives elsewhere. The clips stay outside the build.
 
 ## Connect audit data
 

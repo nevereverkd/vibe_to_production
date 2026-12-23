@@ -5,3 +5,5 @@ public/local/
 playwright-report/
 test-results/
 screenshots/
+
+/private-assets/
