@@ -24,7 +24,7 @@ test("gate lookup uses the analysis ID from the completed task", async () => {
   } finally { globalThis.fetch = original; }
 });
 
-test("failed gate blocks publication in a local worktree", { skip: process.platform === "win32" }, async () => {
+for (const pass of [true,false]) test("shared docs plan with gate pass="+pass, { skip: process.platform === "win32" }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), "nightshift-test-"));
   const repo = path.join(dir, "repo");
   const originalPath = process.env.PATH;
@@ -38,24 +38,39 @@ test("failed gate blocks publication in a local worktree", { skip: process.platf
     await git(["add", "a.js"]);
     await git(["commit", "-m", "Fixture"]);
     const worker = path.join(dir, "tirion");
-    await writeFile(worker, "#!/bin/sh\nprintf 'export const value = 2;\\n' > \"$2/a.js\"\nprintf '{\"outcome\":\"completed\"}'\n");
+    await writeFile(worker, "#!/bin/sh\nprintf '# Demo\\n' > \"$2/README.md\"\nprintf '{\"outcome\":\"completed\"}'\n");
     await chmod(worker, 0o755);
     process.env.PATH = dir + path.delimiter + originalPath;
     let published = false;
-    const result = await fixFinding({
-      id: "fixture", type: "security", rule: "fixture", title: "Fixture", file: "a.js",
-      line: 1, severity: "low", confidence: 0.95, evidence: "Fixture", recommendation: "Review"
-    }, {
-      repo, worktree: path.join(dir, "fix"), branch: "fix/fixture", allowedFiles: ["a.js"],
-      approved: true, testCommand: { executable: process.execPath, args: ["-e", ""] },
-      verifyCommit: async () => ({ passed: false, analysisId: "test-analysis" }),
-      publish: async () => { published = true; return "unexpected"; }
+    const {plugins} = await import("../audit-core/src/audit/registry.ts");
+    const context = {repo,workDir:dir,runId:"fixture",options:{},signal:new AbortController().signal,
+      project:{language:"js",hasTests:true,buildCommand:{exe:process.execPath,args:["--check","a.js"]},testCommand:{exe:process.execPath,args:["a.js"]}},
+      run:async cmd=>{await run(cmd.exe,cmd.args,{cwd:cmd.cwd});return {code:0,timedOut:false,stdout:"",stderr:""}},log(){}};
+    const [finding] = await plugins.find(p=>p.manifest.id==="docs").detect(context);
+    const result = await fixFinding(finding, {
+      repo, worktree:path.join(dir,"fix"), branch:"fix/fixture",context,scopes:{docs:{enabled:true,autoFix:true}},
+      approved:true,verifyCommit:async()=>({passed:pass,analysisId:"fixture"}),
+      publish:async()=>{published=true;return "fixture-pr";}
     });
-    assert.equal(result.status, "failed");
-    assert.equal(published, false);
-    assert.match(result.reason, /quality gate/);
+    assert.equal(result.status,pass?"pr_opened":"failed",result.reason);
+    assert.equal(published,pass);
+    if (!pass) assert.match(result.reason,/quality gate/);
   } finally {
     process.env.PATH = originalPath;
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("policy denies forbidden paths, widened limits, review rules and disabled prerequisites",async()=>{
+  const {eligible,permitsPlan}=await import("../dist/agents/fixer/policy.js");
+  const {plugins}=await import("../audit-core/src/audit/registry.ts");
+  const plugin=plugins.find(p=>p.manifest.id==="performance");
+  const f={id:"a",scope:"performance",confidence:1,fixable:true,rule:"performance/nested-loop"};
+  const scopes={performance:{enabled:true,autoFix:true},tests:{enabled:true}};
+  assert.ok(eligible(f,plugin,scopes));
+  assert.ok(!eligible(f,plugin,{...scopes,tests:{enabled:false}}));
+  assert.ok(!eligible({...f,rule:"performance/duplicate-function"},plugin,scopes));
+  const plan={findingId:"a",risk:"safe",allowedFiles:["lib.js"],instruction:"Optimize lookup."};
+  for(const override of [{allowedFiles:["lib.test.js"]},{allowedFiles:["../lib.js"]},{allowedFiles:["a","b"]},{maxChangedLines:81},{risk:"review"},{mustNotChange:["lib.*"]}])
+    assert.equal(permitsPlan(f,plugin,{...plan,...override}),false);
 });
